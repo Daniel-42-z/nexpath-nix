@@ -1,0 +1,67 @@
+name: Update NexPath
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-nexpath
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.AUTO_UPDATE_TOKEN || github.token }}
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Check upstream release and update sources.json
+        id: update
+        run: nix run .#update
+
+      - name: Verify flake build and checks
+        if: steps.update.outputs.updated == 'true'
+        run: nix flake check -L
+
+      - name: Create update Pull Request
+        id: cpr
+        if: steps.update.outputs.updated == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.AUTO_UPDATE_TOKEN || github.token }}
+          branch: auto-update/nexpath
+          delete-branch: true
+          commit-message: "nexpath: ${{ steps.update.outputs.old_version }} -> ${{ steps.update.outputs.new_version }}"
+          title: "nexpath: ${{ steps.update.outputs.old_version }} -> ${{ steps.update.outputs.new_version }}"
+          body: |
+            Automated update of NexPath from `${{ steps.update.outputs.old_version }}` to `${{ steps.update.outputs.new_version }}`.
+
+            - Package source: `${{ steps.update.outputs.url }}`
+            - Verified locally with `nix flake check -L`
+
+            <details>
+            <summary>Upstream changelog</summary>
+
+            ```text
+            ${{ steps.update.outputs.changelog }}
+            ```
+
+            </details>
+
+      - name: Enable squash auto-merge
+        if: steps.update.outputs.updated == 'true' && steps.cpr.outputs.pull-request-url != ''
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_UPDATE_TOKEN || github.token }}
+          PR_URL: ${{ steps.cpr.outputs.pull-request-url }}
+        run: |
+          gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"

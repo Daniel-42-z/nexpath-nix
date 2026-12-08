@@ -1,0 +1,6 @@
+/NexPath/
+/*.deb
+/*.tar.gz
+/*.png
+/result
+/result-*
