@@ -42,7 +42,7 @@ Use the NixOS module so the GUI runs unprivileged as your desktop user while `ne
 
 - `enable` (`bool`, default `false`): Installs `nexpath` into `environment.systemPackages`.
 - `package` (`package`, defaults to this flake's `nexpath`): Package derivation to install.
-- `tunMode` (`bool`, default `false`): Enables `nexpathtunnel.service` (syncing `NexPathTunnel` into `/usr/local/lib/NexPathTunnel/NexPathTunnel` so `helper.port` and `helper.log` work as expected) and sets `networking.firewall.checkReversePath = lib.mkDefault "loose"`.
+- `tunMode` (`bool`, default `false`): Enables `nexpathtunnel.service` (syncing `NexPathTunnel` into `/usr/local/lib/NexPathTunnel/NexPathTunnel` so `helper.port` and `helper.log` work as expected), adds `"NexPathTunnel"` to `networking.firewall.trustedInterfaces` (required for sing-box's `mixed`/`system` TUN TCP stack), and sets `networking.firewall.checkReversePath = lib.mkDefault "loose"`.
 - `autoStart` (`bool`, default `false`): Installs an XDG autostart desktop entry.
 
 ## Standalone usage (System Proxy mode + tray icon)

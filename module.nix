@@ -51,7 +51,13 @@ in
       }
     );
 
-    networking.firewall.checkReversePath = lib.mkIf cfg.tunMode (lib.mkDefault "loose");
+    # Sing-box's default "mixed" (and "system") TUN stack injects NATed TCP SYNs
+    # back into the kernel as incoming packets on interface NexPathTunnel.
+    # Without trusting NexPathTunnel in the firewall, nixos-fw drops all TCP traffic.
+    networking.firewall = lib.mkIf cfg.tunMode {
+      checkReversePath = lib.mkDefault "loose";
+      trustedInterfaces = [ "NexPathTunnel" ];
+    };
 
     assertions = [
       {

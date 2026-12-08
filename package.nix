@@ -144,6 +144,8 @@ stdenv.mkDerivation (finalAttrs: {
       machine.succeed(
           "rp=$(sysctl -n net.ipv4.conf.all.rp_filter); test \"$rp\" = '0' -o \"$rp\" = '2'"
       )
+      machine.succeed("iptables -S nixos-fw | grep -q -- '-i NexPathTunnel -j nixos-fw-accept'")
+      machine.succeed("ip6tables -S nixos-fw | grep -q -- '-i NexPathTunnel -j nixos-fw-accept'")
       machine.succeed("command -v nexpath")
       machine.succeed("test -f /run/current-system/sw/share/applications/nexpath.desktop")
 

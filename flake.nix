@@ -161,12 +161,14 @@
         nixos-module-eval =
           assert failingAssertions evalDefault == [ ];
           assert evalDefault.config.programs.nexpath.tunMode == false;
+          assert !(builtins.elem "NexPathTunnel" evalDefault.config.networking.firewall.trustedInterfaces);
           assert !(evalDefault.config.systemd.services ? nexpathtunnel) || !evalDefault.config.systemd.services.nexpathtunnel.enable;
           assert builtins.elem nexpathPkg evalDefault.config.environment.systemPackages;
           assert failingAssertions evalTun == [ ];
           assert evalTun.config.systemd.services.nexpathtunnel.enable;
           assert evalTun.config.systemd.services.nexpathtunnel.serviceConfig.ExecStart == "/usr/local/lib/NexPathTunnel/NexPathTunnel run";
           assert evalTun.config.networking.firewall.checkReversePath == "loose";
+          assert builtins.elem "NexPathTunnel" evalTun.config.networking.firewall.trustedInterfaces;
           assert builtins.any (r: lib.hasInfix "/usr/local/lib/NexPathTunnel" r) evalTun.config.systemd.tmpfiles.rules;
           assert builtins.length evalTun.config.environment.systemPackages > builtins.length evalDefault.config.environment.systemPackages;
           assert builtins.length (failingAssertions evalStrictRpFilter) == 1;
